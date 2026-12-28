@@ -1,0 +1,38 @@
+name: Streams abrufen
+
+on:
+  schedule:
+    # Viermal am Tag, damit Spotifys tägliche Aktualisierung sicher erwischt wird.
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  abruf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Playwright installieren
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Stream-Zahl lesen
+        run: node abruf/lies_streams.mjs
+
+      - name: Änderung speichern
+        run: |
+          if ! git diff --quiet -- streams.json; then
+            git config user.name "streams-bot"
+            git config user.email "streams-bot@users.noreply.github.com"
+            git add streams.json
+            git commit -m "Streams aktualisiert"
+            git push
+          fi
